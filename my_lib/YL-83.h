@@ -16,7 +16,7 @@ namespace my_lib {
    * */
   class YL83 {
     uint8_t AO = YL83_OUTPUT_PIN_NOT_USED, DO = YL83_OUTPUT_PIN_NOT_USED;
-    uint8_t thrs_low = 0, thrs_high = 0; // for analog reading
+    int thrs_low = 0, thrs_high = 0; // for analog reading
     
     public:
 
@@ -38,7 +38,7 @@ namespace my_lib {
      * and cannot be trusted fully.
      * Returns 0 on success and anything else on error (-1).
      * */
-    int setup_analog_thresholds(uint8_t min, uint8_t max) {
+    int setup_analog_thresholds(int min, int max) {
       if (AO == YL83_OUTPUT_PIN_NOT_USED)
         return -1;
       thrs_low = min; // can be overridden
@@ -57,29 +57,21 @@ namespace my_lib {
         return;
       }
       CORE_PRINTLN("Calibrating YL83 rain sensor:");
-      CORE_PRINTLN("Type in 'calibrate' and hit enter to begin calibration for one setting.");
+      CORE_PRINTLN("Type in any 1 byte or just hit enter to begin calibration for one setting.");
       CORE_PRINTLN(" - Setting 1: Keep the sensing pad as dry as you can and then give the command.");
 #ifdef DEBUG
-      while (1) {
-        CORE_PRINT("> ");
-        String str = CORE_READ_STR();
-        if (str.equals("calibrate")) {
-          CORE_PRINTLN("Invalid command");
-          break; 
-        }
-      }
+      CORE_PRINT("> ");
+      while (CORE_AVAILABLE() < 0) delayMicroseconds(250); 
+      byte b = CORE_READ_B();
+      CORE_PRINTLN("");
 #endif
       int dry = analogRead(AO);
       CORE_PRINTLN(" - Setting 2: Wet the sensing pad as much as you can by dropping water and then give the command.");
 #ifdef DEBUG
-      while (1) {
-        CORE_PRINT("> ");
-        String str = CORE_READ_STR();
-        if (str.equals("calibrate")) {
-          CORE_PRINTLN("Invalid command");
-          break; 
-        }
-      }
+      CORE_PRINT("> ");
+      while (CORE_AVAILABLE() < 0) delayMicroseconds(250); 
+      byte b = CORE_READ_B();
+      CORE_PRINTLN("");
 #endif
       int wet = analogRead(AO);
       CORE_PRINT("Calibrated: DRY (min) = ");

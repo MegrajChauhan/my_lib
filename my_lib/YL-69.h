@@ -14,7 +14,7 @@
 namespace my_lib {
   class YL69 {
     uint8_t AO = YL69_OUTPUT_PIN_NOT_USED, DO = YL69_OUTPUT_PIN_NOT_USED;
-    uint8_t thrs_low = 0, thrs_high = 0; // for analog reading
+    int thrs_low = 0, thrs_high = 0; // for analog reading
     
     public:
 
@@ -36,7 +36,7 @@ namespace my_lib {
      * and cannot be trusted fully.
      * Returns 0 on success and anything else on error (-1).
      * */
-    int setup_analog_thresholds(uint8_t min, uint8_t max) {
+    int setup_analog_thresholds(int min, int max) {
       if (AO == YL69_OUTPUT_PIN_NOT_USED)
         return -1;
       thrs_low = min; // can be overridden
@@ -54,29 +54,21 @@ namespace my_lib {
         return;
       }
       CORE_PRINTLN("Calibrating YL69 soil moisture sensor:");
-      CORE_PRINTLN("Type in 'calibrate' and hit enter to begin calibration for one setting.");
+      CORE_PRINTLN("Type in any 1 byte or just hit enter to begin calibration for one setting.");
       CORE_PRINTLN(" - Setting 1: Bury the sensing pad in the driest soil you have and then give the command.");
 #ifdef DEBUG
-      while (1) {
-        CORE_PRINT("> ");
-        String str = CORE_READ_STR();
-        if (str.equals("calibrate")) {
-          CORE_PRINTLN("Invalid command");
-          break; 
-        }
-      }
+      CORE_PRINT("> ");
+      while (CORE_AVAILABLE() < 0) delayMicroseconds(250); 
+      byte b = CORE_READ_B();
+      CORE_PRINTLN("");
 #endif
       int dry = analogRead(AO);
       CORE_PRINTLN(" - Setting 2: Bury the sensing pad in the wettest soil you have and then give the command.");
 #ifdef DEBUG
-      while (1) {
-        CORE_PRINT("> ");
-        String str = CORE_READ_STR();
-        if (str.equals("calibrate")) {
-          CORE_PRINTLN("Invalid command");
-          break; 
-        }
-      }
+      CORE_PRINT("> ");
+      while (CORE_AVAILABLE() < 0) delayMicroseconds(250); 
+      byte b = CORE_READ_B();
+      CORE_PRINTLN("");
 #endif
       int wet = analogRead(AO);
       CORE_PRINT("Calibrated: DRY (min) = ");
@@ -99,7 +91,7 @@ namespace my_lib {
      * Probe if the soil is moist. This call uses AO. If thrs_low and thrs_high are set, a value between 0 and 100 is returned
      * to represent "wetness" of the soil else the raw data is sent. -1 for error.
      * */
-    int isRainingAnalog() {
+    int isMoistAnalog() {
       if (AO == YL69_OUTPUT_PIN_NOT_USED)
         return -1;
       int raw = analogRead(AO);
