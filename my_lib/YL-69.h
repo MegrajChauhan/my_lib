@@ -15,19 +15,21 @@ namespace my_lib {
   class YL69 {
     uint8_t AO = YL69_OUTPUT_PIN_NOT_USED, DO = YL69_OUTPUT_PIN_NOT_USED;
     int thrs_low = 0, thrs_high = 0; // for analog reading
-    
+    uint8_t active = LOW;  
     public:
 
     /*
      * configure the sensor with either of the pins. If the user does not wish to use one of the pins (at least one must be used!) just pass YL69_OUTPUT_PIN_NOT_USED
+     * If DO is used and the sensor is active_low, pass active_low=true else false
      * */
-    YL69(uint8_t _ao, uint8_t _do): AO(_ao), DO(_do) {
+    YL69(uint8_t _ao, uint8_t _do, bool active_low): AO(_ao), DO(_do) {
       if (AO == YL69_OUTPUT_PIN_NOT_USED && DO == YL69_OUTPUT_PIN_NOT_USED) {
         CORE_PRINTLN("YL69 sensor: both output pins cannot be left non-configured");
         return; // remember, my_lib has no proper error handling system setup so, any subsequent calls will produce garbage result or fail after this
       }
       if (DO != YL69_OUTPUT_PIN_NOT_USED) 
         pinMode(DO, INPUT);
+      active = (active_low)? LOW: HIGH;
     }
 
     /*
@@ -58,7 +60,7 @@ namespace my_lib {
       CORE_PRINTLN(" - Setting 1: Bury the sensing pad in the driest soil you have and then give the command.");
 #ifdef DEBUG
       CORE_PRINT("> ");
-      while (CORE_AVAILABLE() < 0) delayMicroseconds(250); 
+      while (CORE_AVAILABLE() == 0) delayMicroseconds(250); 
       byte b = CORE_READ_B();
       CORE_PRINTLN("");
 #endif
@@ -66,8 +68,8 @@ namespace my_lib {
       CORE_PRINTLN(" - Setting 2: Bury the sensing pad in the wettest soil you have and then give the command.");
 #ifdef DEBUG
       CORE_PRINT("> ");
-      while (CORE_AVAILABLE() < 0) delayMicroseconds(250); 
-      byte b = CORE_READ_B();
+      while (CORE_AVAILABLE() == 0) delayMicroseconds(250); 
+      b = CORE_READ_B();
       CORE_PRINTLN("");
 #endif
       int wet = analogRead(AO);
@@ -84,7 +86,7 @@ namespace my_lib {
     int isMoistDigital() {
       if (DO == YL69_OUTPUT_PIN_NOT_USED)
         return -1;
-      return digitalRead(DO) == LOW? 1: 0;
+      return digitalRead(DO) == active? 1: 0;
     }
 
     /*

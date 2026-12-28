@@ -2,7 +2,11 @@
 #define _SG90_
 
 #include <Arduino.h>
+#ifdef ARDUINO_ARCH_ESP32
+#include <ESP32Servo.h>
+#else
 #include <Servo.h>
+#endif
 
 /*
  * The small blue SG90 servo motor: turns to a given angle (0 to 180) and holds it.
@@ -14,7 +18,11 @@
 namespace my_lib {
   class SG90 {
     uint8_t pin = DEFAULT_SERVO_PIN;
+#ifdef ARDUINO_ARCH_ESP32
+    ESP32Servo servo;
+#else
     Servo servo;
+#endif
 
     public:
 

@@ -27,6 +27,7 @@ namespace my_lib {
       pinMode(trig_pin, OUTPUT);
     }
 
+    // Using this is not safe as HCSR04 returns 0 when it timesout
     float getDistanceInCm() {
       digitalWrite(trig_pin, HIGH);
       delayMicroseconds(10);
@@ -34,6 +35,28 @@ namespace my_lib {
 
       float duration = pulseIn(echo_pin, HIGH);
       return (0.017 * duration);
+    }
+
+    // A much better choice. It takes multiple readings and provides a median
+    // 'N' is the number of readings to take.
+    // A return of -1 implies that the sensor isn't responding properly.
+    float getDistanceInCmMedian(uint8_t N = 5) {
+      float readings[N];
+      uint8_t n = 0;
+      for (int i = 0; i < N; i++) {
+        float v = getDistanceInCm();
+        if (v >= 2 && v <= 200) {
+          // The range can be changed easily but the accuracy of this sensor with increasing distance is bad.
+          // This is a gracious range
+          uint8_t T = n++;
+          if (T && readings[T - 1] > v) {
+            readings[T] = readings[T-1];
+            T--;
+          }
+          readings[T] = v;
+        }
+      }
+      return (n >= 3)? readings[n/2]:-1;
     }
   };
 };

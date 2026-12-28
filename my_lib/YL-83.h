@@ -17,19 +17,21 @@ namespace my_lib {
   class YL83 {
     uint8_t AO = YL83_OUTPUT_PIN_NOT_USED, DO = YL83_OUTPUT_PIN_NOT_USED;
     int thrs_low = 0, thrs_high = 0; // for analog reading
-    
+    uint8_t active = LOW;
     public:
 
     /*
      * configure the sensor with either of the pins. If the user does not wish to use one of the pins (at least one must be used!) just pass YL83_OUTPUT_PIN_NOT_USED
+     * if the sensor is active_low then pass active_low=true (in case of using DO)
      * */
-    YL83(uint8_t _ao, uint8_t _do): AO(_ao), DO(_do) {
+    YL83(uint8_t _ao, uint8_t _do, bool active_low): AO(_ao), DO(_do) {
       if (AO == YL83_OUTPUT_PIN_NOT_USED && DO == YL83_OUTPUT_PIN_NOT_USED) {
         CORE_PRINTLN("YL83 sensor: both output pins cannot be left non-configured");
         return; // remember, my_lib has no proper error handling system setup so, any subsequent calls will produce garbage result or fail after this
       }
       if (DO != YL83_OUTPUT_PIN_NOT_USED) 
         pinMode(DO, INPUT);
+      active = (active_low)? LOW: HIGH;
     }
 
     /*
@@ -61,7 +63,7 @@ namespace my_lib {
       CORE_PRINTLN(" - Setting 1: Keep the sensing pad as dry as you can and then give the command.");
 #ifdef DEBUG
       CORE_PRINT("> ");
-      while (CORE_AVAILABLE() < 0) delayMicroseconds(250); 
+      while (CORE_AVAILABLE() == 0) delayMicroseconds(250); 
       byte b = CORE_READ_B();
       CORE_PRINTLN("");
 #endif
@@ -69,8 +71,8 @@ namespace my_lib {
       CORE_PRINTLN(" - Setting 2: Wet the sensing pad as much as you can by dropping water and then give the command.");
 #ifdef DEBUG
       CORE_PRINT("> ");
-      while (CORE_AVAILABLE() < 0) delayMicroseconds(250); 
-      byte b = CORE_READ_B();
+      while (CORE_AVAILABLE() == 0) delayMicroseconds(250); 
+      b = CORE_READ_B();
       CORE_PRINTLN("");
 #endif
       int wet = analogRead(AO);
@@ -87,7 +89,7 @@ namespace my_lib {
     int isRainingDigital() {
       if (DO == YL83_OUTPUT_PIN_NOT_USED)
         return -1;
-      return digitalRead(DO) == LOW? 1: 0;
+      return digitalRead(DO) == active? 1: 0;
     }
 
     /*
