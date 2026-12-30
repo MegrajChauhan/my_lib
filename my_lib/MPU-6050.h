@@ -133,8 +133,8 @@ namespace my_lib {
        * */
       void calibrate(uint16_t samples = 500) {
         CORE_PRINTLN("MPU6050 calibration beginning (keep the sensor flat on a stable surface and don't move!)");
-        int16_t aX = 0, aY = 0, aZ = 0;
-        int16_t waX = 0, waY = 0, waZ = 0;
+        long aX = 0, aY = 0, aZ = 0;
+        long waX = 0, waY = 0, waZ = 0;
 
         for (int i = 0; i < samples; i++) {
           probeSensor(ACCEL_X_HIGH, 14);

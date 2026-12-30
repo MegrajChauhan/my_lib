@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Early warning control panel</title>
+<style>
+body{font:15px system-ui,sans-serif;margin:0;padding:16px;background:#111827;color:#f3f4f6}
+#banner{padding:20px;border-radius:10px;font-size:24px;font-weight:600;background:#374151}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.card{background:#1f2937;border-radius:10px;padding:12px;white-space:pre-line}
+.stale{opacity:.5;outline:2px dashed #f87171}
+canvas{width:100%;height:80px}button{padding:8px 12px;margin:4px 4px 0 0}a{color:#93c5fd}
+#sim{color:#facc15;font-weight:700}td{padding:2px 10px 2px 0}
+</style>
+<div id="banner">Connecting…</div><p id="sim"></p>
+<button id="sound">Enable sound</button><button id="ack">Acknowledge alarm</button>
+<a id="alert" target="_blank">Open alert station (siren and SMS)</a> · <a href="/events.csv">Events CSV</a>
+<div class="grid" id="cards"></div><div class="grid" id="charts"></div>
+<p>Simulation:
+<button data-s="normal">Normal</button><button data-s="water">Rising water</button><button data-s="rain">Heavy rain</button><button data-s="slide">Landslide</button><button data-s="lost">Lost station</button><button data-s="off">Back to live</button></p>
+<table id="events"></table>
+<script>
+const $=id=>document.getElementById(id);
+const names=["River level (cm)","Rise (cm/min)","Soil moisture (%)","Rain wetness (%)","Shaking (g)"];
+let audio,acked=false,level=0;
+for(const n of names){const d=document.createElement("div");d.className="card";d.append(n,document.createElement("canvas"));$("charts").append(d)}
+$("sound").onclick=()=>{audio=new AudioContext();$("sound").textContent="Sound on"};
+$("ack").onclick=()=>acked=true;
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>fetch(`/api/sim?on=${b.dataset.s=="off"?0:1}&scenario=${b.dataset.s}`,{method:"POST",headers:{"X-Panel":"1"}}));
+function draw(c,v){
+  c.width=300;c.height=80;const g=c.getContext("2d"),m=Math.max(1e-3,...v.filter(x=>x!=null));
+  g.strokeStyle="#60a5fa";g.fillStyle="#9ca3af";g.beginPath();let pen=false;
+  v.forEach((y,i)=>{if(y==null){pen=false;return}const x=i*300/Math.max(1,v.length-1),h=76-Math.max(0,y)/m*60;pen?g.lineTo(x,h):g.moveTo(x,h);pen=true});
+  g.stroke();g.fillText(`now ${v.at(-1)??"no data"} · max ${m.toFixed(2)}`,2,10);
+}
+async function tick(){
+  try{
+    const s=await(await fetch("/api/state",{signal:AbortSignal.timeout(3000)})).json();
+    if(s.level<2||level<2)acked=false;
+    level=s.level;
+    const waiting=s.reason=="Waiting for stations";
+    $("banner").textContent=waiting?s.reason:["NORMAL","WATCH","DANGER"][level]+" – "+s.reason;
+    $("banner").style.background=waiting?"#374151":["#166534","#a16207","#b91c1c"][level];
+    $("sim").textContent=s.sim?"SIMULATION – nothing is being sent to real stations":"";
+    $("alert").href=s.alert_url;
+    $("cards").replaceChildren(...Object.entries(s.stations).map(([n,t])=>{
+      const d=document.createElement("div");d.className="card"+(t.misses?" stale":"");
+      const state=t.misses>=3?"LOST":t.misses?"missed "+t.misses:t.seen?"online":"waiting";
+      d.textContent=[n.toUpperCase()+" · "+state,
+        "Last seen: "+(t.seen?Math.round(s.now-t.seen)+" s ago":"never"),
+        "Signal: "+(t.rssi??"?")+" dBm · Health: "+(t.ok==null?"?":t.ok?"ok":"FAULT"),
+        ...Object.entries(t.data).map(([k,v])=>k+": "+(v??"no data"))].join("\n");
+      return d}));
+    document.querySelectorAll("canvas").forEach((c,i)=>draw(c,s.history.map(r=>r[i])));
+    $("events").replaceChildren(...s.events.reverse().map(e=>{const r=document.createElement("tr");e.forEach(x=>r.insertCell().textContent=x);return r}));
+  }catch(e){
+    $("banner").textContent="PANEL DISCONNECTED – do not trust the readings below";
+    $("banner").style.background="#7c2d12";
+  }
+  if(audio&&level==2&&!acked){const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.4)}
+  setTimeout(tick,1000);
+}
+tick();
+</script>

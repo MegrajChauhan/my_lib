@@ -49,7 +49,7 @@ namespace my_lib {
           // The range can be changed easily but the accuracy of this sensor with increasing distance is bad.
           // This is a gracious range
           uint8_t T = n++;
-          if (T && readings[T - 1] > v) {
+          while (T && readings[T - 1] > v) {
             readings[T] = readings[T-1];
             T--;
           }
